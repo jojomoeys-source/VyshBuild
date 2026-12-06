@@ -58,13 +58,13 @@ curl -X POST http://localhost:8080/submissions \
 curl http://localhost:8080/assignments/%D0%94%D0%97-3/reports
 ```
 
-Визуальная сводка в браузере:
+Текстовая сводка отчётов:
 
-```text
-http://localhost:8080/assignments/%D0%94%D0%97-3/dashboard
+```bash
+curl http://localhost:8080/assignments/%D0%94%D0%97-3/dashboard
 ```
 
-Страница показывает количество сдач, успешные и неуспешные проверки, статусы и детали анализа.
+Команда показывает количество сдач, успешные и неуспешные проверки, статусы и детали анализа.
 
 ## Проверка
 

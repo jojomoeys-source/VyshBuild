@@ -48,7 +48,7 @@ paths:
           description: Analyze недоступен
   /assignments/{assignment}/dashboard:
     get:
-      summary: Открыть HTML-сводку по заданию
+      summary: Получить текстовую сводку по заданию
       parameters:
         - in: path
           name: assignment
@@ -56,9 +56,9 @@ paths:
           schema: { type: string }
       responses:
         '200':
-          description: HTML-страница с визуализацией отчётов
+          description: Текстовая сводка с визуализацией отчётов
           content:
-            text/html:
+            text/plain:
               schema: { type: string }
         '502':
           description: Analyze недоступен
