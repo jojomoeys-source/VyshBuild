@@ -74,10 +74,14 @@ func (h *StoreHandler) get(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, a.Name, a.UploadedAt, f)
 }
 
-type AnalyzeHandler struct{ service *analyzer.Service }
+type AnalyzeHandler struct {
+	service  *analyzer.Service
+	storeURL string
+	client   *http.Client
+}
 
-func NewAnalyzeHandler(s *analyzer.Service) http.Handler {
-	h := &AnalyzeHandler{service: s}
+func NewAnalyzeHandler(s *analyzer.Service, storeURL string) http.Handler {
+	h := &AnalyzeHandler{service: s, storeURL: strings.TrimRight(storeURL, "/"), client: &http.Client{Timeout: 15 * time.Second}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", health)
 	mux.HandleFunc("/analyze", h.analyze)
@@ -97,12 +101,29 @@ func (h *AnalyzeHandler) analyze(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, 400, "invalid JSON")
 		return
 	}
-	report, err := h.service.Analyze(req.Submission, req.Artifact)
+	report, err := h.service.Analyze(req.Submission, req.Artifact, h.artifactAvailable(r, req.Artifact.ID))
 	if err != nil {
 		errorJSON(w, 500, err.Error())
 		return
 	}
 	jsonResponse(w, 201, report)
+}
+
+func (h *AnalyzeHandler) artifactAvailable(r *http.Request, id string) bool {
+	if id == "" || h.storeURL == "" {
+		return false
+	}
+	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, h.storeURL+"/artifacts/"+url.PathEscape(id), nil)
+	if err != nil {
+		return false
+	}
+	response, err := h.client.Do(request)
+	if err != nil {
+		return false
+	}
+	defer response.Body.Close()
+	_, _ = io.Copy(io.Discard, response.Body)
+	return response.StatusCode == http.StatusOK
 }
 func (h *AnalyzeHandler) reports(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {

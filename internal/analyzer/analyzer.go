@@ -25,7 +25,7 @@ func New(root string) (*Service, error) {
 	return &Service{root: root}, nil
 }
 
-func (s *Service) Analyze(sub model.Submission, artifact model.Artifact) (model.Report, error) {
+func (s *Service) Analyze(sub model.Submission, artifact model.Artifact, artifactAvailable bool) (model.Report, error) {
 	if artifact.Path == "" {
 		return model.Report{}, errors.New("artifact path is empty")
 	}
@@ -42,7 +42,7 @@ func (s *Service) Analyze(sub model.Submission, artifact model.Artifact) (model.
 	} else {
 		details = append(details, "расширение файла не архивное; проверка выполнена по базовым правилам")
 	}
-	if _, err := os.Stat(artifact.Path); err != nil {
+	if !artifactAvailable {
 		success = false
 		details = append(details, "сохранённый артефакт недоступен")
 	} else {

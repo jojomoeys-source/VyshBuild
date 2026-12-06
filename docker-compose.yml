@@ -33,6 +33,7 @@ services:
     environment:
       PORT: ":8082"
       ANALYZE_DATA: /data
+      STORE_URL: http://store:8081
     volumes:
       - analyze-data:/data
 

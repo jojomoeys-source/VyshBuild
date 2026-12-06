@@ -15,8 +15,9 @@ func main() {
 		log.Fatal(err)
 	}
 	addr := getenv("PORT", ":8082")
+	storeURL := getenv("STORE_URL", "http://store:8081")
 	log.Printf("analyze listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, httpapi.NewAnalyzeHandler(s)))
+	log.Fatal(http.ListenAndServe(addr, httpapi.NewAnalyzeHandler(s, storeURL)))
 }
 
 func getenv(key, fallback string) string {
