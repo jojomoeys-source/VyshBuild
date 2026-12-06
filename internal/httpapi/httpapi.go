@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"io"
 	"log"
 	"mime/multipart"
@@ -131,7 +132,7 @@ func (h *AnalyzeHandler) reports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-	if len(parts) != 3 || parts[0] != "assignments" || parts[2] != "reports" {
+	if len(parts) != 3 || parts[0] != "assignments" || (parts[2] != "reports" && parts[2] != "dashboard") {
 		errorJSON(w, 404, "route not found")
 		return
 	}
@@ -145,7 +146,92 @@ func (h *AnalyzeHandler) reports(w http.ResponseWriter, r *http.Request) {
 		errorJSON(w, 500, err.Error())
 		return
 	}
+	if parts[2] == "dashboard" {
+		dashboard(w, assignment, reports)
+		return
+	}
 	jsonResponse(w, 200, map[string]any{"assignment": assignment, "reports": reports, "total": len(reports)})
+}
+
+var dashboardTemplate = template.Must(template.New("dashboard").Parse(`<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ВышBuild — {{.Assignment}}</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: #f3f6fb; color: #172033; }
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    .subtitle { color: #64708a; margin-bottom: 24px; }
+    .cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+    .card { background: white; border-radius: 14px; padding: 18px 22px; min-width: 140px; box-shadow: 0 4px 18px #17203312; }
+    .value { display: block; font-size: 28px; font-weight: 700; }
+    .label { color: #64708a; font-size: 13px; }
+    .panel { background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 18px #17203312; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #e8ecf3; vertical-align: top; }
+    th { background: #f8faff; color: #64708a; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: 0; }
+    .status { display: inline-block; border-radius: 999px; padding: 5px 10px; font-weight: 600; font-size: 12px; }
+    .passed { background: #dff7e8; color: #167447; }
+    .failed { background: #ffe3e3; color: #b42318; }
+    ul { margin: 0; padding-left: 18px; color: #4b5870; }
+    .empty { padding: 28px; color: #64708a; text-align: center; }
+    @media (max-width: 700px) { main { padding: 24px 10px; } .panel { overflow-x: auto; } table { min-width: 720px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ВышBuild</h1>
+  <div class="subtitle">Сводка проверки задания <strong>{{.Assignment}}</strong></div>
+  <section class="cards">
+    <div class="card"><span class="value">{{.Total}}</span><span class="label">всего сдач</span></div>
+    <div class="card"><span class="value">{{.Passed}}</span><span class="label">успешных</span></div>
+    <div class="card"><span class="value">{{.Failed}}</span><span class="label">неуспешных</span></div>
+  </section>
+  <section class="panel">
+  {{if .Reports}}
+    <table>
+      <thead><tr><th>Студент</th><th>Статус</th><th>Артефакт</th><th>Детали проверки</th><th>Время</th></tr></thead>
+      <tbody>{{range .Reports}}
+        <tr>
+          <td>{{.Student}}</td>
+          <td><span class="status {{.Status}}">{{.Status}}</span></td>
+          <td><code>{{.ArtifactID}}</code></td>
+          <td><ul>{{range .Details}}<li>{{.}}</li>{{end}}</ul></td>
+          <td>{{.CreatedAt}}</td>
+        </tr>
+      {{end}}</tbody>
+    </table>
+  {{else}}<div class="empty">По этому заданию пока нет сдач.</div>{{end}}
+  </section>
+</main>
+</body>
+</html>`))
+
+type dashboardData struct {
+	Assignment string
+	Reports    []model.Report
+	Total      int
+	Passed     int
+	Failed     int
+}
+
+func dashboard(w http.ResponseWriter, assignment string, reports []model.Report) {
+	data := dashboardData{Assignment: assignment, Reports: reports, Total: len(reports)}
+	for _, report := range reports {
+		if report.Successful {
+			data.Passed++
+		} else {
+			data.Failed++
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := dashboardTemplate.Execute(w, data); err != nil {
+		log.Printf("render dashboard: %v", err)
+	}
 }
 
 type GatewayHandler struct {

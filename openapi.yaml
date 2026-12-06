@@ -46,3 +46,19 @@ paths:
           description: Список отчётов
         '502':
           description: Analyze недоступен
+  /assignments/{assignment}/dashboard:
+    get:
+      summary: Открыть HTML-сводку по заданию
+      parameters:
+        - in: path
+          name: assignment
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: HTML-страница с визуализацией отчётов
+          content:
+            text/html:
+              schema: { type: string }
+        '502':
+          description: Analyze недоступен
