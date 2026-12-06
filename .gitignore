@@ -1,0 +1,6 @@
+/bin/
+/data/
+.cache/
+.tmp-smoke/
+*.log
+.DS_Store

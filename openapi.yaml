@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: VyshBuild API
+  version: 1.0.0
+  description: API шлюза для загрузки сдач и получения build reports.
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Проверка доступности Gateway
+      responses:
+        '200':
+          description: Сервис доступен
+  /submissions:
+    post:
+      summary: Загрузить сдачу и синхронно запустить анализ
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [student, assignment, file]
+              properties:
+                student: { type: string, example: Иван Иванов }
+                assignment: { type: string, example: ДЗ-3 }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Сдача сохранена и проверена
+        '400':
+          description: Некорректные данные
+        '502':
+          description: Store или Analyze недоступен
+  /assignments/{assignment}/reports:
+    get:
+      summary: Получить сводку отчётов по заданию
+      parameters:
+        - in: path
+          name: assignment
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Список отчётов
+        '502':
+          description: Analyze недоступен
