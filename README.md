@@ -52,6 +52,7 @@ curl -X POST http://localhost:8080/submissions \
   -F file=@./project.zip
 ```
 
+
 Сводка по заданию:
 
 ```bash
